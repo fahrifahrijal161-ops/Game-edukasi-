@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Web Game Edukasi</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#111;
+  color:white;
+  text-align:center;
+}
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px 15px;
+  background:#222;
+}
+.menu-btn{font-size:22px;cursor:pointer}
+.sos-btn{
+  background:red;color:white;border:none;
+  border-radius:6px;padding:4px 8px;font-size:12px;
+}
+.menu{
+  display:none;position:absolute;right:10px;top:50px;
+  background:#333;border-radius:8px;
+}
+.menu button{
+  background:none;color:white;border:none;
+  padding:10px 20px;width:100%;text-align:left;
+}
+.screen{display:none;padding:20px}
+.active{display:block}
+button{
+  padding:10px 20px;margin:8px;border:none;
+  border-radius:8px;font-size:16px;
+}
+.main-btn{background:#00bcd4;color:black}
+input{padding:8px;border-radius:6px;border:none}
+
+/* GAME MOBIL */
+#road{
+  width:220px;height:320px;background:#333;
+  margin:20px auto;position:relative;
+  overflow:hidden;border-radius:10px;
+}
+.player{
+  width:40px;height:70px;background:#00ffcc;
+  position:absolute;bottom:10px;left:90px;border-radius:6px;
+}
+.enemy{
+  width:40px;height:70px;background:red;
+  position:absolute;top:-80px;border-radius:6px;
+}
+.ctrl button{width:80px}
+
+.emoji{font-size:60px;cursor:pointer}
+
+.by{
+  position:fixed;right:5px;bottom:50%;
+  transform:rotate(-90deg);font-size:12px;opacity:.6;
+}
+
+/* SOS */
+#sosBox{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.85);
+  display:none;align-items:center;justify-content:center;
+}
+#sosBox div{
+  background:#222;padding:25px;border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>Web Game Edukasi</div>
+  <div>
+    <button class="sos-btn" onclick="showSOS()">SOS</button>
+    <span class="menu-btn" onclick="toggleMenu()">⋮</span>
+  </div>
+</header>
+
+<div class="menu" id="menu">
+  <button onclick="showLogin()">Login</button>
+</div>
+
+<div id="loginInfo" class="screen active">
+  <h2>Hey ayo kita login 😀</h2>
+  <p>(login di titik tiga ⋮)</p>
+</div>
+
+<div id="login" class="screen">
+  <h2>Login</h2>
+  <input id="nameInput" placeholder="Masukkan nama">
+  <br><br>
+  <button class="main-btn" onclick="doLogin()">Masuk</button>
+</div>
+
+<div id="menuUtama" class="screen">
+  <h2 id="welcome"></h2>
+  <button class="main-btn" onclick="showGame()">Permainan</button>
+  <button class="main-btn" onclick="showMath()">Matematika</button>
+  <button class="main-btn" onclick="showEmoji()">Klik Emoji</button>
+</div>
+
+<!-- GAME MOBIL -->
+<div id="game" class="screen">
+  <h2>Hindari Mobil Musuh</h2>
+  <p>Poin: <span id="gamePoint">0</span></p>
+
+  <div id="road">
+    <div class="player" id="player"></div>
+    <div class="enemy" id="enemy"></div>
+  </div>
+
+  <div class="ctrl">
+    <button onclick="moveLeft()">⬅</button>
+    <button onclick="moveRight()">➡</button>
+  </div>
+
+  <p id="gameMsg"></p>
+  <button onclick="backMenu()">Menu</button>
+</div>
+
+<!-- MATEMATIKA -->
+<div id="math" class="screen">
+  <h2>Matematika</h2>
+  <p id="question"></p>
+  <input id="answer">
+  <button class="main-btn" onclick="checkMath()">Jawab</button>
+  <p>Poin: <span id="mathPoint">0</span></p>
+  <p id="mathMsg"></p>
+</div>
+
+<!-- EMOJI -->
+<div id="emojiGame" class="screen">
+  <h2>Klik Emoji</h2>
+  <p>Poin: <span id="emojiPoint">0</span></p>
+  <div class="emoji" onclick="clickEmoji()">😀</div>
+  <p id="emojiMsg"></p>
+  <button onclick="backMenu()">Menu</button>
+</div>
+
+<!-- SOS -->
+<div id="sosBox">
+  <div>
+    <h2>⚠ DARURAT</h2>
+    <p>ANDA HARUS MENELEPON 911 SEKARANG 💀</p>
+    <button onclick="closeSOS()">Tutup</button>
+  </div>
+</div>
+
+<div class="by">by fahrijal Nurjaman</div>
+
+<script>
+let username="", mathPoint=0, emojiPoint=0, correct=0;
+
+/* MENU */
+function toggleMenu(){
+  menu.style.display=menu.style.display==="block"?"none":"block";
+}
+function showLogin(){
+  hideAll(); login.classList.add("active"); toggleMenu();
+}
+function doLogin(){
+  username=nameInput.value;
+  if(!username) return alert("Isi nama dulu");
+  hideAll();
+  menuUtama.classList.add("active");
+  welcome.innerText="Selamat datang "+username+" di sini";
+}
+function hideAll(){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+}
+function backMenu(){
+  stopGame();
+  hideAll();
+  menuUtama.classList.add("active");
+}
+
+/* ===== GAME MOBIL ===== */
+let gamePoint=0, enemyY=0, enemyX=0, playerX=90;
+let enemySpeed=2, gameLoop;
+
+function showGame(){
+  hideAll();
+  game.classList.add("active");
+  gamePoint=0;
+  enemySpeed=2;        // pelan di awal
+  enemyY=-80;
+  playerX=90;
+  gamePointEl.innerText=0;
+  gameMsg.innerText="";
+  enemyX=Math.random()*160;
+  enemy.style.left=enemyX+"px";
+  player.style.left=playerX+"px";
+  gameLoop=setInterval(updateGame,20);
+}
+
+function stopGame(){ clearInterval(gameLoop); }
+
+function updateGame(){
+  enemyY += enemySpeed;
+  enemy.style.top = enemyY + "px";
+
+  // berhasil menghindar
+  if(enemyY > 320){
+    enemyY = -80;
+    enemyX = Math.random()*160;
+    enemy.style.left = enemyX + "px";
+    gamePoint++;
+    gamePointEl.innerText = gamePoint;
+
+    // makin sering lolos → makin kencang
+    if(gamePoint % 5 === 0 && enemySpeed < 8){
+      enemySpeed += 0.3;
+    }
+
+    if(gamePoint >= 100){
+      gameMsg.innerText="TAMAT 🎉";
+      stopGame();
+    }
+  }
+
+  // tabrakan
+  if(
+    enemyY > 220 &&
+    enemyX < playerX + 40 &&
+    enemyX + 40 > playerX
+  ){
+    gameMsg.innerText="KALAH ❌";
+    stopGame();
+  }
+}
+
+function moveLeft(){
+  playerX = Math.max(0, playerX - 20);
+  player.style.left = playerX + "px";
+}
+function moveRight(){
+  playerX = Math.min(180, playerX + 20);
+  player.style.left = playerX + "px";
+}
+const gamePointEl=document.getElementById("gamePoint");
+
+/* ===== MATEMATIKA ===== */
+function showMath(){
+  hideAll();
+  mathPoint=0;
+  mathPointEl.innerText=0;
+  mathMsg.innerText="";
+  newQuestion();
+  math.classList.add("active");
+}
+function newQuestion(){
+  const a=Math.floor(Math.random()*10)+1;
+  const b=Math.floor(Math.random()*10)+1;
+  const op=Math.random()>0.5?"+":"×";
+  question.innerText=`${a} ${op} ${b}`;
+  correct=op==="+"?a+b:a*b;
+}
+function checkMath(){
+  if(Number(answer.value)===correct){
+    mathPoint+=10;
+    mathPointEl.innerText=mathPoint;
+    if(mathPoint>=100){
+      mathMsg.innerText="Kamu pinter sekali 🧠";
+      mathPoint=0;
+    }
+    newQuestion();
+  }
+  answer.value="";
+}
+const mathPointEl=document.getElementById("mathPoint");
+
+/* ===== EMOJI ===== */
+function showEmoji(){
+  hideAll();
+  emojiPoint=0;
+  emojiPointEl.innerText=0;
+  emojiMsg.innerText="";
+  emojiGame.classList.add("active");
+}
+function clickEmoji(){
+  emojiPoint++;
+  emojiPointEl.innerText=emojiPoint;
+  if(emojiPoint>=100) emojiMsg.innerText="TAMAT 🎉";
+}
+const emojiPointEl=document.getElementById("emojiPoint");
+
+/* SOS */
+function showSOS(){sosBox.style.display="flex";}
+function closeSOS(){sosBox.style.display="none";}
+</script>
+
+</body>
+</html>
